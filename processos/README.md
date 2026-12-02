@@ -43,15 +43,15 @@ dotnet run
 | `Components/Pages/Processo/Cadastro.razor` | Mesmo formulário para cadastrar/editar |
 | `Program.cs` | Registro de serviços com `AddScoped` |
 
-## Diferença de tipo de data nos dois PDFs
+## Data do processo
 
-A aula 08/09 usa `DateTime?`, enquanto o PDF de edição exemplifica `DateOnly`. Este projeto **mantém `DateTime?` da aula 08/09** em todas as camadas para evitar incompatibilidades. `InputDate` suporta `DateTime?`; o DAO manda `DBNull.Value` quando a data está vazia e utiliza `DAOHelper.GetDateTime` ao consultar.
+O formulário usa `DateOnly?`, conforme o material de cadastro e edição. A data é obrigatória ao salvar. O DAO converte a data do MySQL para `DateOnly` e, ao gravar, utiliza `ToDateTime(TimeOnly.MinValue)`.
 
 ## Verificações manuais
 
 1. Cadastro: preencher campos, salvar e verificar nova linha na listagem.
 2. Edição: clicar no lápis, conferir campos preenchidos, alterar e atualizar.
-3. Obrigatórios: tentar salvar com número, interessado ou assunto vazio.
+3. Obrigatórios: tentar salvar com número, data, interessado, assunto ou situação vazios.
 4. ID inexistente: acessar `/processos/editar/999999`.
 5. Cancelar: alterar algum campo e voltar sem salvar.
 

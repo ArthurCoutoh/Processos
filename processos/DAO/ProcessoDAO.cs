@@ -13,7 +13,6 @@ public class ProcessoDAO
         _conexao = conexao;
     }
 
-    // AULA 08/09: lista os registros.
     public List<Processo> Listar()
     {
         var lista = new List<Processo>();
@@ -29,7 +28,6 @@ public class ProcessoDAO
         return lista;
     }
 
-    // PDF EDIÇÃO: busca um único processo. Se não existir, retorna null.
     public Processo? ObterPorId(int id)
     {
         using var conn = _conexao.GetConnection();
@@ -48,7 +46,6 @@ public class ProcessoDAO
         return MapearProcesso(leitor);
     }
 
-    // Cadastro: necessário porque Cadastro.razor atende as duas rotas.
     public void Inserir(Processo processo)
     {
         using var conn = _conexao.GetConnection();
@@ -56,11 +53,15 @@ public class ProcessoDAO
                             (numero_pro, data_pro, interessado_pro, assunto_pro, descricao_pro, situacao_pro)
                             VALUES (@numero, @data, @interessado, @assunto, @descricao, @situacao)";
         using var comando = _conexao.CreateCommand(sql, conn);
-        AdicionarParametros(comando, processo);
+        comando.Parameters.AddWithValue("@numero", processo.Numero);
+        comando.Parameters.AddWithValue("@data", processo.Data!.Value.ToDateTime(TimeOnly.MinValue));
+        comando.Parameters.AddWithValue("@interessado", processo.Interessado);
+        comando.Parameters.AddWithValue("@assunto", processo.Assunto);
+        comando.Parameters.AddWithValue("@descricao", processo.Descricao);
+        comando.Parameters.AddWithValue("@situacao", processo.Situacao);
         comando.ExecuteNonQuery();
     }
 
-    // PDF EDIÇÃO: UPDATE somente do ID selecionado.
     public void Atualizar(Processo processo)
     {
         using var conn = _conexao.GetConnection();
@@ -73,29 +74,25 @@ public class ProcessoDAO
                                 situacao_pro = @situacao
                             WHERE id_pro = @id";
         using var comando = _conexao.CreateCommand(sql, conn);
-        AdicionarParametros(comando, processo);
+        comando.Parameters.AddWithValue("@numero", processo.Numero);
+        comando.Parameters.AddWithValue("@data", processo.Data!.Value.ToDateTime(TimeOnly.MinValue));
+        comando.Parameters.AddWithValue("@interessado", processo.Interessado);
+        comando.Parameters.AddWithValue("@assunto", processo.Assunto);
+        comando.Parameters.AddWithValue("@descricao", processo.Descricao);
+        comando.Parameters.AddWithValue("@situacao", processo.Situacao);
         comando.Parameters.AddWithValue("@id", processo.Id);
         comando.ExecuteNonQuery();
     }
 
-    private static void AdicionarParametros(MySqlCommand comando, Processo processo)
-    {
-        comando.Parameters.AddWithValue("@numero", processo.Numero);
-        comando.Parameters.AddWithValue("@data", (object?)processo.Data ?? DBNull.Value);
-        comando.Parameters.AddWithValue("@interessado", processo.Interessado);
-        comando.Parameters.AddWithValue("@assunto", processo.Assunto);
-        comando.Parameters.AddWithValue("@descricao", processo.Descricao ?? string.Empty);
-        comando.Parameters.AddWithValue("@situacao", processo.Situacao);
-    }
-
-    // Reaproveita o mapeamento e o DAOHelper da aula 08/09.
     private static Processo MapearProcesso(MySqlDataReader leitor)
     {
+        var data = DAOHelper.GetDateTime(leitor, "data_pro");
+
         return new Processo
         {
             Id = leitor.GetInt32("id_pro"),
             Numero = DAOHelper.GetString(leitor, "numero_pro"),
-            Data = DAOHelper.GetDateTime(leitor, "data_pro"),
+            Data = data.HasValue ? DateOnly.FromDateTime(data.Value) : null,
             Interessado = DAOHelper.GetString(leitor, "interessado_pro"),
             Assunto = DAOHelper.GetString(leitor, "assunto_pro"),
             Descricao = DAOHelper.GetString(leitor, "descricao_pro"),
